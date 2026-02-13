@@ -1,0 +1,51 @@
+[Unit]
+Description=Gunicorn application server for Pharmacy
+Documentation=https://docs.gunicorn.org
+After=network.target
+
+# ========== Service Configuration ==========
+[Service]
+Type=notify
+User=www-data
+Group=www-data
+RuntimeDirectory=gunicorn
+WorkingDirectory=/home/ubuntu/pharmacy
+
+# ========== Environment Variables ==========
+Environment="PATH=/home/ubuntu/pharmacy/venv/bin"
+EnvironmentFile=/home/ubuntu/pharmacy/.env
+
+# ========== Start Command ==========
+# Using gunicorn directly with config file
+ExecStart=/home/ubuntu/pharmacy/venv/bin/gunicorn \
+    --workers 5 \
+    --worker-class sync \
+    --bind 127.0.0.1:8000 \
+    --access-logfile /var/log/gunicorn/access.log \
+    --error-logfile /var/log/gunicorn/error.log \
+    --log-level info \
+    Project.wsgi:application
+
+# Alternative: Using gunicorn_config.py
+# ExecStart=/home/ubuntu/pharmacy/venv/bin/gunicorn \
+#     --config=/home/ubuntu/pharmacy/gunicorn_config.py \
+#     Project.wsgi:application
+
+# ========== Service Behavior ==========
+ExecReload=/bin/kill -s HUP $MAINPID
+KillMode=mixed
+KillSignal=SIGTERM
+Restart=on-failure
+RestartSec=5s
+
+# ========== Process Settings ==========
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=gunicorn
+
+# Increase the number of file descriptors
+LimitNOFILE=65535
+LimitNPROC=65535
+
+[Install]
+WantedBy=multi-user.target
